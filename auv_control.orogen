@@ -6,6 +6,12 @@ import_types_from "6dControl.hpp"
 using_library "motor_controller"
 using_library "base-logging", typekit: false
 
+using_library "rov_snake_trajectory"
+using_library "rov_control"
+import_types_from "rov_snake_trajectory/Trajectory.hpp"
+import_types_from "rov_control/XYZYawTrajectoryConfig.hpp"
+import_types_from "rov_control/XYZYawTrajectoryState.hpp"
+
 typekit do
     export_types "/motor_controller/PIDSettings", "/motor_controller/ParallelPIDSettings"
     export_types "/base/LinearAngular6DWaypoint"
@@ -242,7 +248,7 @@ task_context "AccelerationController", subclasses: "Base" do
     # The expected generated effort (as opposed to the input effort)
     output_port "expected_effort", "/base/LinearAngular6DCommand"
 
-    exception_states :WRONG_SIZE_OF_CONTROLMODES, :WRONG_SIZE_OF_LIMITS, :WRONG_SIZE_OF_NAMES, :INVALID_NAME_IN_LIMITS 
+    exception_states :WRONG_SIZE_OF_CONTROLMODES, :WRONG_SIZE_OF_LIMITS, :WRONG_SIZE_OF_NAMES, :INVALID_NAME_IN_LIMITS
 end
 
 # Generates a single constant command in the configured domain
@@ -453,4 +459,31 @@ task_context "CommandInjection", subclasses: "Base" do
     output_port "cmd_out", "/base/LinearAngular6DCommand"
 
     port_driven
+end
+
+# Trajectory following task for rov_control::XYZYawTrajectoryController
+task_context "XYZYawTrajectoryTask" do
+    needs_configuration
+
+    # Controller configuration (per-axis gains, velocity PIDs, end tolerances)
+    property "config", "/rov_control/XYZYawTrajectoryConfig"
+
+    # The trajectory to follow
+    input_port "cmd_in", "/rov_snake_trajectory/Trajectory"
+
+    # The current pose in world (NWU) frame
+    input_port "pose_samples", "/base/samples/RigidBodyState"
+
+    # The current velocity in world (NWU) frame
+    input_port "velocity_samples", "/base/samples/RigidBodyState"
+
+    # World-frame effort command [Fx, Fy, Fz, NaN, NaN, Tau_z]
+    output_port "cmd_out", "/base/LinearAngular6DCommand"
+
+    # The controller's internal state
+    output_port "controller_state", "/rov_control/XYZYawTrajectoryState"
+
+    runtime_states :BEFORE_START, :FOLLOWING, :REACHED_THE_END
+
+    port_driven "velocity_samples"
 end

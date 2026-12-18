@@ -14,6 +14,8 @@
   <depend package="base/orogen/types"/>
   <depend package="control/motor_controller"/>
   <depend package="base/logging"/>
+  <depend package="planning/rov_snake_trajectory"/>
+  <depend package="control/rov_control"/>
 
   <test_depend package="tools/orocos.rb" />
 </package>
